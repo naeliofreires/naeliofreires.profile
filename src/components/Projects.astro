@@ -10,6 +10,14 @@ const { lang } = Astro.props;
 
 const projects = [
   {
+    key: 'nexoHub',
+    bg: 'bg-brand-lavender',
+    label: 'API & WEB',
+    icon: null,
+    tags: ['API_WEB', 'React', 'Tailwind CSS', 'shadcn/ui', 'NestJS', 'Railway', 'Vercel'],
+    link: null,
+  },
+  {
     key: 'nexlaChatbot',
     bg: 'bg-brand-lavender',
     label: 'AI Chatbot',
@@ -90,7 +98,7 @@ const projects = [
               )}
             </div>
             <div class="absolute top-3 left-3 border border-brand-ink bg-white text-brand-ink text-[10.5px] font-mono font-semibold uppercase rounded-sm px-1.5 py-[3px]">
-              ({project.label})
+              ({project.key === 'nexoHub' ? (lang === 'pt' ? 'API e WEB' : 'API & WEB') : project.label})
             </div>
           </div>
           <!-- Info Area -->
@@ -101,7 +109,7 @@ const projects = [
             <p class="text-sm font-neue font-light text-brand-ink/80 mb-4">{t(lang, `work.projects.${project.key}.desc`)}</p>
             <div class="flex flex-wrap gap-2 mt-auto">
               {project.tags.map((tag) => (
-                <span class="border border-brand-ink bg-white text-brand-ink text-[10.5px] font-mono font-semibold uppercase rounded-sm px-1.5 py-[3px]">{tag}</span>
+                <span class="border border-brand-ink bg-white text-brand-ink text-[10.5px] font-mono font-semibold uppercase rounded-sm px-1.5 py-[3px]">{tag === 'API_WEB' ? (lang === 'pt' ? 'API e WEB' : 'API & WEB') : tag}</span>
               ))}
             </div>
           </div>

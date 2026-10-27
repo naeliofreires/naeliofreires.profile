@@ -132,6 +132,11 @@
         "title": "HeavyConnect Offline-first App",
         "desc": "Farming app with Realm DB and MobX sync",
         "ariaLabel": "Open HeavyConnect on LinkedIn"
+      },
+      "nexoHub": {
+        "title": "Nexo Hub",
+        "desc": "API & WEB development to bring people, tasks, approvals, and onboarding workflows together, with access permissions and decision history. Designed for an operational web pilot focused on desktop use.",
+        "ariaLabel": "Nexo Hub: API and web development"
       }
     }
   },
