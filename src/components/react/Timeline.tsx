@@ -1,113 +1,95 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 export default function Timeline() {
-  const rafRef = useRef<number>(0);
-  const tickingRef = useRef(false);
-
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sections = [...document.querySelectorAll<HTMLElement>('[data-timeline-section]')];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cleanups: Array<() => void> = [];
+    let raf = 0;
 
-    const sections = document.querySelectorAll<HTMLElement>('[data-timeline-section]');
-    if (sections.length === 0) return;
+    sections.forEach((section) => {
+      const track = section.querySelector<HTMLElement>('[data-timeline-track]');
+      const svg = track?.querySelector<SVGSVGElement>('[data-timeline-svg]');
+      const base = track?.querySelector<SVGPathElement>('[data-timeline-path-base]');
+      const connectors = track?.querySelector<SVGPathElement>('[data-timeline-path-connectors]');
+      const progressPath = track?.querySelector<SVGPathElement>('[data-timeline-path-progress]');
+      const cards = [...section.querySelectorAll<HTMLElement>('[data-timeline-card]')];
+      if (!track || !svg || !base || !connectors || !progressPath || cards.length === 0) return;
 
-    // --- IntersectionObserver for card visibility ---
-    const cards = document.querySelectorAll<HTMLElement>('[data-timeline-card]');
-
-    if (prefersReducedMotion) {
-      // Reveal everything immediately
-      cards.forEach((card) => card.classList.add('is-visible'));
-      const lineFill = document.querySelector<HTMLElement>('[data-timeline-line-fill]');
-      if (lineFill) {
-        lineFill.style.transform = 'scaleY(1)';
-      }
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-          }
+      let pathLength = 0;
+      const measure = () => {
+        const gutter = svg.getBoundingClientRect().width || 40;
+        const height = track.scrollHeight;
+        svg.setAttribute('viewBox', `0 0 ${gutter} ${height}`);
+        const points = cards.map((card, index) => ({
+          x: gutter * (index % 2 === 0 ? 0.32 : 0.68),
+          y: card.offsetTop + cards[index].querySelector<HTMLElement>('[data-timeline-dot]')!.offsetTop
+            + cards[index].querySelector<HTMLElement>('[data-timeline-dot]')!.offsetHeight / 2,
+        }));
+        cards.forEach((card, index) => {
+          const x = points[index].x;
+          const dot = card.querySelector<HTMLElement>('[data-timeline-dot]');
+          card.style.setProperty('--timeline-marker-offset', `${x - (dot?.offsetWidth ?? 14) / 2}px`);
         });
-      },
-      { threshold: 0.15, rootMargin: '0px 0px -50px 0px' },
-    );
+        const curve = points.map((point, index) => {
+          if (index === 0) return `M ${point.x} ${point.y}`;
+          const previous = points[index - 1];
+          const middle = (previous.y + point.y) / 2;
+          return `C ${previous.x} ${middle}, ${point.x} ${middle}, ${point.x} ${point.y}`;
+        }).join(' ');
+        const links = points.map((point) => `M ${point.x} ${point.y} L ${gutter} ${point.y}`).join(' ');
+        base.setAttribute('d', curve);
+        connectors.setAttribute('d', links);
+        progressPath.setAttribute('d', curve);
+        pathLength = progressPath.getTotalLength();
+        progressPath.style.strokeDasharray = `${pathLength}`;
+        progressPath.style.strokeDashoffset = reduceMotion ? '0' : `${pathLength}`;
+        updateScroll();
+      };
 
-    cards.forEach((card) => observer.observe(card));
+      const updateScroll = () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => {
+          const rect = track.getBoundingClientRect();
+          const start = window.innerHeight * 0.85;
+          const end = window.innerHeight * 0.2;
+          const progress = reduceMotion || pathLength === 0
+            ? 1
+            : Math.max(0, Math.min(1, (start - rect.top) / (rect.height + start - end)));
+          progressPath.style.strokeDashoffset = `${pathLength * (1 - progress)}`;
 
-    // --- Scroll-driven line fill + active card ---
-    const lineFill = document.querySelector<HTMLElement>('[data-timeline-line-fill]');
-
-    function getScrollProgress(section: HTMLElement): number {
-      const rect = section.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      const start = viewportHeight;
-      const end = 0;
-      const progress = (start - rect.top) / (start - end);
-      return Math.max(0, Math.min(1, progress));
-    }
-
-    function getClosestCardToCenter(section: HTMLElement): number {
-      const sectionCards = section.querySelectorAll<HTMLElement>('[data-timeline-card]');
-      if (sectionCards.length === 0) return -1;
-
-      const threshold = window.innerHeight * 0.45;
-      let closestIdx = -1;
-      let closestDist = Infinity;
-
-      sectionCards.forEach((card, i) => {
-        const rect = card.getBoundingClientRect();
-        const cardCenter = rect.top + rect.height / 2;
-        const dist = Math.abs(cardCenter - threshold);
-
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestIdx = i;
-        }
-      });
-
-      return closestIdx;
-    }
-
-    function onScroll() {
-      if (tickingRef.current) return;
-      tickingRef.current = true;
-
-      rafRef.current = requestAnimationFrame(() => {
-        sections.forEach((section) => {
-          const progress = getScrollProgress(section);
-
-          // Update line fill
-          if (lineFill) {
-            lineFill.style.transform = `scaleY(${progress})`;
-          }
-
-          // Update active card
-          const activeIdx = getClosestCardToCenter(section);
-          const sectionCards = section.querySelectorAll<HTMLElement>('[data-timeline-card]');
-
-          sectionCards.forEach((card, i) => {
-            if (i === activeIdx) {
-              card.classList.add('is-active');
-            } else {
-              card.classList.remove('is-active');
+          const activeAt = window.innerHeight * 0.45;
+          let closest = -1;
+          let closestDistance = Infinity;
+          cards.forEach((card, index) => {
+            const rect = card.getBoundingClientRect();
+            const distance = Math.abs(rect.top + rect.height / 2 - activeAt);
+            if (distance < closestDistance) {
+              closestDistance = distance;
+              closest = index;
             }
           });
+          cards.forEach((card, index) => card.classList.toggle('is-active', index === closest));
         });
+      };
 
-        tickingRef.current = false;
+      const resizeObserver = new ResizeObserver(measure);
+      resizeObserver.observe(track);
+      cards.forEach((card) => resizeObserver.observe(card));
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      window.addEventListener('resize', measure);
+      document.fonts?.ready.then(measure);
+      measure();
+      cleanups.push(() => {
+        resizeObserver.disconnect();
+        window.removeEventListener('scroll', updateScroll);
+        window.removeEventListener('resize', measure);
       });
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    // Trigger once on mount to set initial state
-    onScroll();
+    });
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(rafRef.current);
-      observer.disconnect();
+      cleanups.forEach((cleanup) => cleanup());
+      cancelAnimationFrame(raf);
     };
   }, []);
 
