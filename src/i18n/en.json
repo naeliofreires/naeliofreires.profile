@@ -114,6 +114,11 @@
     "subheading": "Some of my work with AI, automations, migrations, and offline-first apps.",
     "viewGitHub": "View GitHub",
     "projects": {
+      "ohMyHeadroom": {
+        "title": "OhMyHeadroom",
+        "desc": "A macOS menu bar app and CLI that free up disk space by removing caches and other files that can be recreated.",
+        "ariaLabel": "Open OhMyHeadroom on GitHub"
+      },
       "nexlaChatbot": {
         "title": "Nexla AI Chatbot",
         "desc": "AI chatbot to transform data, with change checks",
