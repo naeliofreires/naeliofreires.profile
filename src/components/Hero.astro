@@ -1,6 +1,7 @@
 ---
 import { t } from '../i18n/utils';
 import type { SupportedLocale } from '../i18n/utils';
+import HeroBackdrop from './HeroBackdrop.astro';
 import StackChips from './StackChips.astro';
 
 interface Props {
@@ -14,7 +15,7 @@ const resume = lang === 'pt'
   : { href: '/assets/naelio-freires-resume-en.pdf', download: 'Naelio-Freires-Resume-ENG.pdf' };
 ---
 
-<div class="w-full max-w-6xl mx-auto flex flex-col items-center justify-center gap-6 md:gap-8 text-center">
+<HeroBackdrop>
   <!-- Availability Badge -->
   <div class="flex items-center gap-3 opacity-0 animate-fade-in animate-delay-100">
     <span class="relative flex h-2.5 w-2.5">
@@ -95,4 +96,4 @@ const resume = lang === 'pt'
 
   <!-- Core Stack -->
   <StackChips lang={lang} />
-</div>
+</HeroBackdrop>
