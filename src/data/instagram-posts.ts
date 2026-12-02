@@ -4,7 +4,6 @@ import campNou from '../assets/instagram/camp-nou.jpg';
 import rome from '../assets/instagram/rome.jpg';
 import barca from '../assets/instagram/barca.jpg';
 import porto from '../assets/instagram/porto.jpg';
-import paris from '../assets/instagram/paris.jpg';
 import iparana from '../assets/instagram/iparana.jpg';
 
 type InstagramPost = {
@@ -60,16 +59,6 @@ export const INSTAGRAM_POSTS: readonly InstagramPost[] = [
     alt: {
       pt: 'Naélio em um mirante com o rio Douro ao fundo',
       en: 'Naélio at a viewpoint above the Douro River',
-    },
-  },
-  {
-    url: 'https://www.instagram.com/reel/DbZGj2Nt48D/',
-    date: '2026-07-29',
-    image: paris,
-    title: { pt: 'Um café em Paris', en: 'Coffee in Paris' },
-    alt: {
-      pt: 'Uma mão segurando um passaporte brasileiro',
-      en: 'A hand holding a Brazilian passport',
     },
   },
   {
