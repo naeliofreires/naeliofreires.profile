@@ -143,6 +143,11 @@
   "marquee": {
     "label": "// The stack I ship with every day"
   },
+  "instagram": {
+    "heading": "Recent Instagram Posts",
+    "countOne": "post",
+    "countOther": "posts"
+  },
   "footer": {
     "location": "Brazil · Open to Relocation",
     "locationLabel": "Location",

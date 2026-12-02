@@ -143,6 +143,11 @@
   "marquee": {
     "label": "// O stack que eu uso no dia a dia"
   },
+  "instagram": {
+    "heading": "Publicações recentes no Instagram",
+    "countOne": "publicação",
+    "countOther": "publicações"
+  },
   "footer": {
     "location": "Brasil · Aberto a Relocação",
     "locationLabel": "Localização",
