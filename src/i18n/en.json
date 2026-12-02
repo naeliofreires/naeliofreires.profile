@@ -29,21 +29,46 @@
     "eyebrow": "Areas of expertise",
     "heading": "Core Expertise",
     "subheading": "What I do best: clean architecture, mobile apps, and solid quality on every project.",
+    "orbit": {
+      "telemetryIdle": "Constellation online · Standby",
+      "stateDispersed": "Disconnected mode · Dispersed particles",
+      "stateSynced": "Synchronized mode · Cohesive mesh",
+      "modeHybrid": "Hybrid constellation",
+      "modeFibonacci": "Fibonacci sphere",
+      "modeCores": "4 cores",
+      "toggleSync": "Sync mode",
+      "syncAuto": "Auto",
+      "syncLocked": "Locked synced",
+      "disperseLocked": "Locked dispersed",
+      "hint": "Hover or focus to explore connections, and select a pillar to pin it.",
+      "dragHint": "Drag to orbit",
+      "pillarStateDispersed": "Dispersed · Standby",
+      "pillarStateSynced": "Synchronized · Cohesive mesh",
+      "coreStandby": "Standby",
+      "coreSynced": "Synced",
+      "webglFallbackBadge": "2D constellation",
+      "topologyLabel": "Constellation topology",
+      "stageLabel": "Interactive stack constellation"
+    },
     "items": {
       "architecture": {
         "title": "Front-End Architecture",
+        "shortTitle": "Architecture",
         "desc": "React, TypeScript, and clean structure to keep apps fast and easy to grow."
       },
       "mobile": {
         "title": "Mobile & Offline-first",
+        "shortTitle": "Mobile",
         "desc": "React Native apps that work offline and stay in sync, even on weak networks."
       },
       "quality": {
         "title": "State, APIs & Quality",
+        "shortTitle": "Quality",
         "desc": "State tools (Redux, Zustand), APIs (REST, GraphQL), and testing with Jest and Cypress to ship with confidence."
       },
       "bots": {
         "title": "Bots & AI Agents",
+        "shortTitle": "Bots & AI",
         "desc": "Bots and AI agents that automate tasks and help teams save time."
       }
     }

@@ -10,6 +10,9 @@ flowchart TD
     Hero --> Content[Heading, links and stack chips]
     Hero --> Backdrop[Decorative canvas]
     Backdrop --> Runtime[Static dots and mouse-driven ripples]
+    Sections --> Expertise[Expertise constellation, cards and controls]
+    Expertise --> Diagram[Interactive 2D diagram]
+    Expertise --> Orbit[Browser-loaded WebGL scene]
 ```
 
 ```sh

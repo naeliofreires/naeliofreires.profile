@@ -29,21 +29,46 @@
     "eyebrow": "Áreas de atuação",
     "heading": "Experiência Principal",
     "subheading": "O que faço de melhor: arquitetura limpa, apps mobile e qualidade sólida em cada projeto.",
+    "orbit": {
+      "telemetryIdle": "Constelação online · Em espera",
+      "stateDispersed": "Modo desconectado · Partículas dispersas",
+      "stateSynced": "Modo sincronizado · Malha sólida e coesa",
+      "modeHybrid": "Constelação Híbrida",
+      "modeFibonacci": "Esfera Fibonacci",
+      "modeCores": "4 Núcleos",
+      "toggleSync": "Sincronização",
+      "syncAuto": "Automática",
+      "syncLocked": "Sincronizada",
+      "disperseLocked": "Dispersa",
+      "hint": "Passe o mouse ou use o foco para explorar conexões. Selecione um pilar para fixá-lo.",
+      "dragHint": "Arraste para girar",
+      "pillarStateDispersed": "Disperso · Standby",
+      "pillarStateSynced": "Sincronizado · Malha coesa",
+      "coreStandby": "Standby",
+      "coreSynced": "Sincronizado",
+      "webglFallbackBadge": "Constelação em 2D",
+      "topologyLabel": "Topologia da constelação",
+      "stageLabel": "Constelação interativa de tecnologias"
+    },
     "items": {
       "architecture": {
         "title": "Arquitetura Front-End",
+        "shortTitle": "Arquitetura",
         "desc": "React, TypeScript e estrutura limpa para manter apps rápidos e fáceis de escalar."
       },
       "mobile": {
         "title": "Mobile & Offline-first",
+        "shortTitle": "Mobile",
         "desc": "Apps em React Native que funcionam offline e permanecem sincronizados, mesmo em redes instáveis."
       },
       "quality": {
         "title": "Estado, APIs & Qualidade",
+        "shortTitle": "Qualidade",
         "desc": "Ferramentas de estado (Redux, Zustand), APIs (REST, GraphQL) e testes com Jest e Cypress para entregar com confiança."
       },
       "bots": {
         "title": "Bots & Agentes de IA",
+        "shortTitle": "Bots e IA",
         "desc": "Bots e agentes de IA que automatizam tarefas e ajudam times a economizar tempo."
       }
     }
