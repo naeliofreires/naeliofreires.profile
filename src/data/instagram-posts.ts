@@ -2,9 +2,10 @@ import type { ImageMetadata } from 'astro';
 import type { SupportedLocale } from '../i18n/utils';
 import campNou from '../assets/instagram/camp-nou.jpg';
 import rome from '../assets/instagram/rome.jpg';
-import barca from '../assets/instagram/barca.jpg';
 import porto from '../assets/instagram/porto.jpg';
-import iparana from '../assets/instagram/iparana.jpg';
+import deepCove from '../assets/instagram/deep-cove.jpg';
+import cnTower from '../assets/instagram/cn-tower.jpg';
+import miami from '../assets/instagram/miami.jpg';
 
 type InstagramPost = {
   url: string;
@@ -39,19 +40,6 @@ export const INSTAGRAM_POSTS: readonly InstagramPost[] = [
     },
   },
   {
-    url: 'https://www.instagram.com/reel/DcW9ZfITh5b/',
-    date: '2026-08-22',
-    image: barca,
-    title: {
-      pt: 'Vivendo o Barça de perto',
-      en: 'Seeing Barça up close',
-    },
-    alt: {
-      pt: 'Letreiro dourado «Més que un club» em uma parede azul',
-      en: 'Gold “Més que un club” lettering on a blue wall',
-    },
-  },
-  {
     url: 'https://www.instagram.com/p/DcEOnE6O9pv/',
     date: '2026-08-15',
     image: porto,
@@ -62,16 +50,33 @@ export const INSTAGRAM_POSTS: readonly InstagramPost[] = [
     },
   },
   {
-    url: 'https://www.instagram.com/p/DZ2ieqKulyj/',
-    date: '2026-06-21',
-    image: iparana,
-    title: {
-      pt: 'Um registro em Iparana',
-      en: 'A moment in Iparana',
-    },
+    url: 'https://www.instagram.com/p/DK8iD8VxLFa/?img_index=1',
+    date: '2025-06-15',
+    image: deepCove,
+    title: { pt: 'Deep Cove', en: 'Deep Cove' },
     alt: {
-      pt: 'Naélio de gravata tirando uma foto em um jardim',
-      en: 'Naélio wearing a tie and taking a photo in a garden',
+      pt: 'Naélio em um mirante acima da baía de Deep Cove',
+      en: 'Naélio at a lookout above Deep Cove',
+    },
+  },
+  {
+    url: 'https://www.instagram.com/p/DCCmV6Sy6Br/?img_index=1',
+    date: '2024-11-06',
+    image: cnTower,
+    title: { pt: 'CN Tower, Toronto', en: 'CN Tower, Toronto' },
+    alt: {
+      pt: 'A CN Tower entre prédios de Toronto, emoldurada por folhas',
+      en: 'The CN Tower between Toronto buildings, framed by leaves',
+    },
+  },
+  {
+    url: 'https://www.instagram.com/p/DBEa_QevQo1/?img_index=1',
+    date: '2024-10-13',
+    image: miami,
+    title: { pt: 'Miami, Flórida', en: 'Miami, Florida' },
+    alt: {
+      pt: 'Posto de salva-vidas laranja na areia, com o mar ao fundo',
+      en: 'An orange lifeguard tower on the sand with the ocean behind it',
     },
   },
 ];
