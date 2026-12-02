@@ -3,15 +3,13 @@ export interface HeroFrameScheduler {
   cancel: (frame: number) => void;
 }
 
-export type HeroFrameDraw = (elapsedMs: number, deltaMs: number) => void;
+export type HeroFrameDraw = (timestamp: number) => boolean;
 
-/** Advance only during visible animation. @example new HeroFrameLoop(scheduler, draw).start() */
+/** Schedule frames while drawing requests them. @example new HeroFrameLoop(scheduler, draw).start() */
 export class HeroFrameLoop {
   private readonly scheduler: HeroFrameScheduler;
   private readonly draw: HeroFrameDraw;
   private pendingFrame: number | null = null;
-  private previousTimestamp: number | null = null;
-  private elapsedMs = 0;
 
   constructor(scheduler: HeroFrameScheduler, draw: HeroFrameDraw) {
     this.scheduler = scheduler;
@@ -25,21 +23,16 @@ export class HeroFrameLoop {
     }
   }
 
-  /** Drop the pending frame and exclude paused time from later animation. @example frameLoop.pause() */
+  /** Drop the pending frame. @example frameLoop.pause() */
   pause(): void {
     if (this.pendingFrame !== null) {
       this.scheduler.cancel(this.pendingFrame);
     }
     this.pendingFrame = null;
-    this.previousTimestamp = null;
   }
 
   private advance = (timestamp: number): void => {
-    const previous = this.previousTimestamp ?? timestamp;
-    const deltaMs = Math.min(50, timestamp - previous);
-    this.previousTimestamp = timestamp;
-    this.elapsedMs += deltaMs;
-    this.pendingFrame = this.scheduler.request(this.advance);
-    this.draw(this.elapsedMs, deltaMs);
+    this.pendingFrame = null;
+    if (this.draw(timestamp)) this.start();
   };
 }

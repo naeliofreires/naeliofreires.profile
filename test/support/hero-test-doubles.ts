@@ -37,8 +37,6 @@ interface RecordedDot {
 export class RecordingHeroPainter {
   globalAlpha = 1;
   fillStyle = '';
-  strokeStyle = '';
-  lineWidth = 1;
   dots: RecordedDot[] = [];
   clears = 0;
   lines = 0;
@@ -65,5 +63,4 @@ export class RecordingHeroPainter {
   beginPath(): void {}
   moveTo(): void {}
   fill(): void {}
-  stroke(): void {}
 }

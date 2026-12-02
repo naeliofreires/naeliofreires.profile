@@ -9,7 +9,7 @@ flowchart TD
     Routes --> Sections[Portfolio sections and React islands]
     Hero --> Content[Heading, links and stack chips]
     Hero --> Backdrop[Decorative canvas]
-    Backdrop --> Runtime[Graph generation, motion and frame scheduling]
+    Backdrop --> Runtime[Static dots and mouse-driven ripples]
 ```
 
 ```sh
