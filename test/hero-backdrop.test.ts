@@ -17,7 +17,7 @@ test('an unavailable 2D context leaves the unpainted canvas and schedules no fra
   assert.equal(browser.clock.pending.size, 0);
 });
 
-test('layout size changes regenerate a fitted, sparser graph at a capped pixel ratio', (): void => {
+test('layout changes refit the dot field at a capped pixel ratio', (): void => {
   const { canvas, clock } = mountFixture();
   const painter = canvas.context!;
   const wideCount = painter.dots.length;
@@ -46,91 +46,84 @@ test('display resolution changes refit the backing pixels without a CSS resize',
   assert.equal(canvas.context!.ratio, 1.5);
 });
 
-test('visibility signals govern one frame loop, with static reduced motion on change', (): void => {
+test('visibility and motion preference cancel active waves without restarting them', (): void => {
   const { canvas, clock, document, hero, motion } = mountFixture();
+  const rest = canvas.context!.dots;
   hero.intersect(true);
-  hero.intersect(true);
-  assert.equal(clock.pending.size, 1);
-  clock.flush(100);
-  assert.ok(canvas.context!.dots.some(({ color }) => color === '#c7ff01'));
+  assert.equal(clock.pending.size, 0);
 
-  document.toggleHidden(true);
-  assert.equal(clock.pending.size, 0);
-  document.toggleHidden(false);
-  hero.intersect(false);
-  assert.equal(clock.pending.size, 0);
-  hero.intersect(true);
-  motion.change(true);
-  assert.equal(clock.pending.size, 0);
-  assert.ok(canvas.context!.dots.every(({ color }) => color === '#130537'));
-  motion.change(false);
-  assert.equal(clock.pending.size, 1);
+  const blockers = [document.toggleHidden.bind(document), motion.change.bind(motion),
+    (blocked: boolean) => hero.intersect(!blocked)];
+  for (const [index, block] of blockers.entries()) {
+    const now = index * 1000;
+    hero.dispatchEvent(new HeroPointerFixture(210, 110, 'mouse', now));
+    clock.flush(now + 160);
+    assert.notDeepEqual(canvas.context!.dots, rest);
+
+    block(true);
+    assert.equal(clock.pending.size, 0);
+    assert.deepEqual(canvas.context!.dots, rest);
+    hero.dispatchEvent(new HeroPointerFixture(270, 110, 'mouse', now + 250));
+    assert.equal(clock.pending.size, 0);
+
+    block(false);
+    assert.equal(clock.pending.size, 0);
+    assert.deepEqual(canvas.context!.dots, rest);
+  }
 });
 
-test('mounting with reduced motion paints a static graph even when visible', (): void => {
+test('mounting with reduced motion paints the same field and ignores mouse movement', (): void => {
+  const rest = mountFixture().canvas.context!.dots;
   const browser = new HeroBrowserFixture();
   browser.motion.change(true);
   mountFixture(browser);
   browser.hero.intersect(true);
+  browser.hero.dispatchEvent(new HeroPointerFixture(210, 110, 'mouse', 0));
   assert.equal(browser.clock.pending.size, 0);
-  assert.ok(browser.canvas.context!.dots.length > 0);
-  assert.ok(browser.canvas.context!.dots.every(({ color }) => color === '#130537'));
+  assert.deepEqual(browser.canvas.context!.dots, rest);
 });
 
-test('mouse motion moves nearby nodes while touch and pointer exit leave nodes at rest', (): void => {
+test('a mouse wave expands after pointer exit and leaves a static field when it dissipates', (): void => {
   const { canvas, clock, hero } = mountFixture();
   const painter = canvas.context!;
-  const initial = painter.dots[0];
+  const rest = painter.dots;
+  const near = rest.findIndex(({ x, y }) => x === 250 && y === 110);
+  const far = rest.findIndex(({ x, y }) => x === 310 && y === 110);
   hero.intersect(true);
-  clock.flush(0);
-  hero.dispatchEvent(new HeroPointerFixture(initial.x + 55, initial.y, 'touch'));
-  clock.flush(50);
-  assert.equal(painter.dots[0].x, initial.x);
+  hero.dispatchEvent(new HeroPointerFixture(210, 110, 'mouse', 0));
+  clock.flush(160);
+  assert.ok(painter.dots[near].x > rest[near].x);
+  assert.deepEqual(painter.dots[far], rest[far]);
 
-  hero.dispatchEvent(new HeroPointerFixture(initial.x + 55, initial.y, 'mouse'));
-  clock.flush(100);
-  const displaced = Math.abs(painter.dots[0].x - initial.x);
-  assert.ok(displaced > 0);
   hero.dispatchEvent(new Event('pointerleave'));
-  clock.flush(150);
-  assert.ok(Math.abs(painter.dots[0].x - initial.x) < displaced);
+  clock.flush(340);
+  assert.deepEqual(painter.dots[near], rest[near]);
+  assert.ok(painter.dots[far].x > rest[far].x);
+
+  clock.flush(900);
+  assert.deepEqual(painter.dots, rest);
+  assert.equal(clock.pending.size, 0);
+  const lastPaint = painter.clears;
+  clock.flush(1000);
+  assert.equal(painter.clears, lastPaint);
 });
 
-test('scrolling reprojects the stationary mouse into the moved canvas', (): void => {
-  const scrolled = mountFixture();
-  const moved = mountFixture();
-  const node = scrolled.canvas.context!.dots[0];
-  for (const browser of [scrolled, moved]) {
-    browser.hero.intersect(true);
-    browser.clock.flush(0);
-    browser.hero.dispatchEvent(new HeroPointerFixture(node.x + 45, node.y, 'mouse'));
-    browser.clock.flush(50);
-  }
+test('touch and scrolling under a stationary mouse do not start waves', (): void => {
+  const browser = mountFixture();
+  const { canvas, clock, hero } = browser;
+  const rest = canvas.context!.dots;
+  hero.intersect(true);
+  hero.dispatchEvent(new HeroPointerFixture(210, 110, 'touch', 0));
+  assert.equal(clock.pending.size, 0);
+  assert.equal(canvas.context!.dots, rest);
 
-  scrolled.canvas.top = -65;
-  scrolled.dispatchEvent(new Event('scroll'));
-  moved.hero.dispatchEvent(new HeroPointerFixture(node.x + 45, node.y + 65, 'mouse'));
-  scrolled.clock.flush(100);
-  moved.clock.flush(100);
-  assert.deepEqual(scrolled.canvas.context!.dots[0], moved.canvas.context!.dots[0]);
-});
-
-test('coarse pointer mode keeps pulses moving more gently', (): void => {
-  const desktop = mountFixture();
-  const touch = new HeroBrowserFixture();
-  touch.coarse.change(true);
-  mountFixture(touch);
-  desktop.hero.intersect(true);
-  touch.hero.intersect(true);
-
-  desktop.clock.flush(0);
-  touch.clock.flush(0);
-  const start = desktop.canvas.context!.dots.find(({ color }) => color === '#c7ff01')!;
-  desktop.clock.flush(50);
-  touch.clock.flush(50);
-  const desktopPulse = desktop.canvas.context!.dots.find(({ color }) => color === '#c7ff01')!;
-  const touchPulse = touch.canvas.context!.dots.find(({ color }) => color === '#c7ff01')!;
-  const touchStep = Math.hypot(touchPulse.x - start.x, touchPulse.y - start.y);
-  const desktopStep = Math.hypot(desktopPulse.x - start.x, desktopPulse.y - start.y);
-  assert.ok(touchStep > 0 && touchStep < desktopStep);
+  hero.dispatchEvent(new HeroPointerFixture(210, 110, 'mouse', 100));
+  clock.flush(260);
+  assert.notDeepEqual(canvas.context!.dots, rest);
+  clock.flush(1000);
+  canvas.top = -65;
+  browser.dispatchEvent(new Event('scroll'));
+  hero.dispatchEvent(new HeroPointerFixture(210, 110, 'mouse', 1100));
+  assert.equal(clock.pending.size, 0);
+  assert.deepEqual(canvas.context!.dots, rest);
 });

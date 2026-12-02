@@ -1,11 +1,7 @@
-import { createHeroGraph } from './graph.ts';
-import type { HeroGraph, HeroGraphPoint } from './graph.ts';
-import { updateHeroGraphMotion } from './motion.ts';
+import { HeroDotField } from './dot-field.ts';
 import { HeroFrameLoop } from './frame-loop.ts';
-import { drawHeroGraph } from './draw.ts';
-import type { HeroGraphPalette } from './draw.ts';
 
-const HERO_GRAPH_SEED = 0x6a09e667;
+const RIPPLE_INTERVAL_MS = 90;
 
 interface HeroBackdropSurface {
   canvas: HTMLCanvasElement;
@@ -16,13 +12,12 @@ interface HeroBackdropSurface {
 
 class HeroBackdropRuntime {
   private readonly surface: HeroBackdropSurface;
-  private readonly palette: HeroGraphPalette;
+  private readonly ink: string;
   private readonly reducedMotion: MediaQueryList;
-  private readonly coarsePointer: MediaQueryList;
   private readonly frameLoop: HeroFrameLoop;
-  private graph: HeroGraph | null = null;
-  private viewportPointer: HeroGraphPoint | null = null;
-  private pointer: HeroGraphPoint | null = null;
+  private field: HeroDotField | null = null;
+  private lastMouse: { x: number; y: number } | null = null;
+  private lastRippleAt = -Infinity;
   private intersects = false;
   private pixelRatio = 0;
   private resolutionQuery: MediaQueryList | null = null;
@@ -30,10 +25,8 @@ class HeroBackdropRuntime {
   constructor(surface: HeroBackdropSurface) {
     this.surface = surface;
     const { canvas, view } = surface;
-    const styles = view.getComputedStyle(canvas);
-    this.palette = { ink: styles.color, accent: styles.getPropertyValue('--hero-graph-accent').trim() };
+    this.ink = view.getComputedStyle(canvas).color;
     this.reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)');
-    this.coarsePointer = view.matchMedia('(pointer: coarse)');
     const scheduler = {
       request: view.requestAnimationFrame.bind(view),
       cancel: view.cancelAnimationFrame.bind(view),
@@ -48,11 +41,10 @@ class HeroBackdropRuntime {
     resizeObserver.observe(canvas);
     intersectionObserver.observe(hero);
     view.addEventListener('resize', this.resize);
-    view.addEventListener('scroll', this.projectPointer, { passive: true });
-    view.document.addEventListener('visibilitychange', this.syncLoop);
-    this.reducedMotion.addEventListener('change', this.syncLoop);
+    view.document.addEventListener('visibilitychange', this.syncAnimation);
+    this.reducedMotion.addEventListener('change', this.syncAnimation);
     hero.addEventListener('pointermove', this.trackPointer, { passive: true });
-    hero.addEventListener('pointerleave', this.clearPointer);
+    hero.addEventListener('pointerleave', this.clearMouse);
     this.watchDisplayResolution();
   }
 
@@ -69,70 +61,59 @@ class HeroBackdropRuntime {
     const { canvas, context, view } = this.surface;
     const { width, height } = canvas.getBoundingClientRect();
     const pixelRatio = Math.min(view.devicePixelRatio || 1, 2);
-    this.projectPointer();
-    if (width === this.graph?.width && height === this.graph.height && pixelRatio === this.pixelRatio) return;
+    if (width === this.field?.size.width && height === this.field.size.height && pixelRatio === this.pixelRatio) return;
     if (width <= 0 || height <= 0) return;
+
+    this.frameLoop.pause();
+    this.clearMouse();
 
     this.pixelRatio = pixelRatio;
     canvas.width = Math.ceil(width * pixelRatio);
     canvas.height = Math.ceil(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    this.graph = createHeroGraph({ width, height }, HERO_GRAPH_SEED);
-    drawHeroGraph(context, this.graph, this.palette, null);
-    this.syncLoop();
+    this.field = new HeroDotField({ width, height });
+    this.field.paint(context, this.ink);
   };
 
   private setIntersection = ([entry]: IntersectionObserverEntry[]): void => {
     this.intersects = entry?.isIntersecting ?? false;
-    this.syncLoop();
+    this.syncAnimation();
   };
 
-  private syncLoop = (): void => {
-    const { context, view } = this.surface;
-    if (this.graph && this.intersects && !view.document.hidden && !this.reducedMotion.matches) {
-      this.frameLoop.start();
-      return;
-    }
+  private syncAnimation = (): boolean => {
+    if (this.intersects && !this.surface.view.document.hidden && !this.reducedMotion.matches) return true;
 
     this.frameLoop.pause();
-    this.clearPointer();
-    if (this.graph && this.reducedMotion.matches) {
-      updateHeroGraphMotion(this.graph, null, Number.POSITIVE_INFINITY);
-      drawHeroGraph(context, this.graph, this.palette, null);
-    }
+    this.clearMouse();
+    if (this.field?.clearRipples()) this.field.paint(this.surface.context, this.ink);
+    return false;
   };
 
   private trackPointer = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse' || this.reducedMotion.matches) {
-      this.clearPointer();
-      return;
-    }
+    const field = this.field;
+    if (!field || event.pointerType !== 'mouse' || !this.syncAnimation()) return;
 
-    this.viewportPointer = { x: event.clientX, y: event.clientY };
-    this.projectPointer();
-  };
-
-  private projectPointer = (): void => {
-    if (!this.viewportPointer) return;
+    const { clientX, clientY, timeStamp } = event;
+    if (timeStamp - this.lastRippleAt < RIPPLE_INTERVAL_MS) return;
+    if (clientX === this.lastMouse?.x && clientY === this.lastMouse.y) return;
 
     const { left, top, width, height } = this.surface.canvas.getBoundingClientRect();
-    const x = this.viewportPointer.x - left;
-    const y = this.viewportPointer.y - top;
-    const insideCanvas = x >= 0 && x <= width && y >= 0 && y <= height;
-    this.pointer = insideCanvas ? { x, y } : null;
+    const x = clientX - left;
+    const y = clientY - top;
+    if (x < 0 || x >= width || y < 0 || y >= height) return;
+
+    this.lastMouse = { x: clientX, y: clientY };
+    this.lastRippleAt = timeStamp;
+    field.emit(x, y, timeStamp);
+    this.frameLoop.start();
   };
 
-  private clearPointer = (): void => {
-    this.viewportPointer = null;
-    this.pointer = null;
+  private clearMouse = (): void => {
+    this.lastMouse = null;
   };
 
-  private drawFrame = (elapsedMs: number, deltaMs: number): void => {
-    if (!this.graph) return;
-
-    updateHeroGraphMotion(this.graph, this.pointer, deltaMs);
-    const pulseTime = this.coarsePointer.matches ? elapsedMs * 0.62 : elapsedMs;
-    drawHeroGraph(this.surface.context, this.graph, this.palette, pulseTime);
+  private drawFrame = (timestamp: number): boolean => {
+    return this.field?.paint(this.surface.context, this.ink, timestamp) ?? false;
   };
 }
 

@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import { HeroFrameLoop } from '../src/lib/hero/frame-loop.ts';
 import { FakeHeroFrameClock } from './support/hero-test-doubles.ts';
 
-test('hero frame scheduling is single, cancellable, and resumes with its visible time', (): void => {
+test('hero frames are single, cancellable, and stop when drawing is finished', (): void => {
   const clock = new FakeHeroFrameClock();
-  const drawn: [number, number][] = [];
-  const loop = new HeroFrameLoop(clock, (elapsedMs, deltaMs): void => {
-    drawn.push([elapsedMs, deltaMs]);
+  const drawn: number[] = [];
+  const loop = new HeroFrameLoop(clock, (timestamp): boolean => {
+    drawn.push(timestamp);
+    return timestamp < 1200;
   });
   loop.start();
   loop.start();
@@ -21,5 +22,7 @@ test('hero frame scheduling is single, cancellable, and resumes with its visible
   loop.start();
   clock.flush(1000);
   clock.flush(1200);
-  assert.deepEqual(drawn, [[0, 0], [16, 16], [16, 0], [66, 50]]);
+  clock.flush(1300);
+  assert.deepEqual(drawn, [100, 116, 1000, 1200]);
+  assert.equal(clock.pending.size, 0);
 });

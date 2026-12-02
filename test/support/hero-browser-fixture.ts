@@ -89,21 +89,12 @@ class FakeHeroIntersectionObserver {
   }
 }
 
-class HeroComputedStyleFixture {
-  color = '#130537';
-
-  getPropertyValue(): string {
-    return '#c7ff01';
-  }
-}
-
 export class HeroBrowserFixture extends EventTarget {
   readonly clock = new FakeHeroFrameClock();
   readonly hero = new HeroHostFixture();
   readonly document = new HeroDocumentFixture(this);
   readonly canvas = new HeroCanvasFixture(this.document, this.hero);
   readonly motion = new HeroMediaFixture();
-  readonly coarse = new HeroMediaFixture();
   readonly ResizeObserver = FakeHeroResizeObserver;
   readonly IntersectionObserver = FakeHeroIntersectionObserver;
   readonly requestAnimationFrame = this.clock.request;
@@ -113,7 +104,6 @@ export class HeroBrowserFixture extends EventTarget {
 
   matchMedia(query: string): HeroMediaFixture {
     if (query.includes('prefers-reduced-motion')) return this.motion;
-    if (query.includes('pointer: coarse')) return this.coarse;
 
     this.resolutionChange = new HeroMediaFixture();
     this.resolutionChange.matches = true;
@@ -126,8 +116,8 @@ export class HeroBrowserFixture extends EventTarget {
     this.resolutionChange.change(false);
   }
 
-  getComputedStyle(): HeroComputedStyleFixture {
-    return new HeroComputedStyleFixture();
+  getComputedStyle(): { color: string } {
+    return { color: '#130537' };
   }
 }
 
@@ -135,11 +125,13 @@ export class HeroPointerFixture extends Event {
   readonly clientX: number;
   readonly clientY: number;
   readonly pointerType: string;
+  override readonly timeStamp: number;
 
-  constructor(x: number, y: number, pointerType: 'mouse' | 'touch') {
+  constructor(x: number, y: number, pointerType: 'mouse' | 'touch', timestamp: number) {
     super('pointermove');
     this.clientX = x;
     this.clientY = y;
     this.pointerType = pointerType;
+    this.timeStamp = timestamp;
   }
 }
